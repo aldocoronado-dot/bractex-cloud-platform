@@ -1,0 +1,164 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  ADMIN
+  SALES
+  CLIENT
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum OrderStatus {
+  PREPARANDO_PEDIDO
+  EN_PROCESO
+  TERMINADO_PAGADO
+}
+
+enum QuoteStatus {
+  PENDIENTE
+  CONTACTADO
+  CONVERTIDO
+  CANCELADO
+}
+
+model Branch {
+  id              String    @id @default(cuid())
+  name            String    @unique
+  city            String
+  whatsappNumber  String
+  email           String
+  phone           String?
+  address         String?
+  users           User[]
+  products        Product[]
+  orders          Order[]
+  sales           Sale[]
+  quotes          Quote[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model User {
+  id                    String      @id @default(cuid())
+  name                  String
+  email                 String      @unique
+  passwordHash          String
+  role                  Role        @default(CLIENT)
+  status                UserStatus  @default(ACTIVE)
+  branchId              String?
+  branch                Branch?     @relation(fields: [branchId], references: [id])
+  favorites             Favorite[]
+  quotes                Quote[]
+  orders                Order[]     @relation("ClientOrders")
+  managedSales          Sale[]      @relation("SellerSales")
+  passwordResetToken    String?
+  passwordResetExpires  DateTime?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+}
+
+model Product {
+  id              String      @id @default(cuid())
+  name            String
+  description     String
+  category        String
+  garmentType     String
+  referencePrice  Decimal     @db.Decimal(10, 2)
+  images          String[]
+  isActive        Boolean     @default(true)
+  branchId        String
+  branch          Branch      @relation(fields: [branchId], references: [id])
+  favorites       Favorite[]
+  quoteItems      QuoteItem[]
+  orderItems      OrderItem[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
+
+model Favorite {
+  id         String    @id @default(cuid())
+  userId     String
+  productId  String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product    Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+
+  @@unique([userId, productId])
+}
+
+model Quote {
+  id              String       @id @default(cuid())
+  code            String       @unique
+  clientName      String
+  phone           String
+  approximateQty  Int
+  educationLevel  String
+  observations    String?
+  status          QuoteStatus  @default(PENDIENTE)
+  branchId        String
+  branch          Branch       @relation(fields: [branchId], references: [id])
+  userId          String?
+  user            User?        @relation(fields: [userId], references: [id])
+  items           QuoteItem[]
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+}
+
+model QuoteItem {
+  id         String   @id @default(cuid())
+  quoteId    String
+  productId  String
+  quote      Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [productId], references: [id])
+}
+
+model Order {
+  id          String       @id @default(cuid())
+  code        String       @unique
+  clientName  String
+  quantity    Int
+  garmentType String
+  status      OrderStatus  @default(PREPARANDO_PEDIDO)
+  branchId    String
+  branch      Branch       @relation(fields: [branchId], references: [id])
+  clientId    String?
+  client      User?        @relation("ClientOrders", fields: [clientId], references: [id])
+  items       OrderItem[]
+  sale        Sale?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model OrderItem {
+  id         String   @id @default(cuid())
+  orderId    String
+  productId  String?
+  quantity   Int
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product    Product? @relation(fields: [productId], references: [id])
+}
+
+model Sale {
+  id        String   @id @default(cuid())
+  total     Decimal  @db.Decimal(10, 2)
+  paid      Boolean  @default(false)
+  branchId  String
+  branch    Branch   @relation(fields: [branchId], references: [id])
+  orderId   String   @unique
+  order     Order    @relation(fields: [orderId], references: [id])
+  sellerId  String?
+  seller    User?    @relation("SellerSales", fields: [sellerId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

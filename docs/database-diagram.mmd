@@ -1,0 +1,89 @@
+erDiagram
+  BRANCH ||--o{ USER : asigna
+  BRANCH ||--o{ PRODUCT : ofrece
+  BRANCH ||--o{ ORDER : atiende
+  BRANCH ||--o{ SALE : registra
+  BRANCH ||--o{ QUOTE : recibe
+
+  USER ||--o{ FAVORITE : guarda
+  USER ||--o{ QUOTE : solicita
+  USER ||--o{ ORDER : cliente
+  USER ||--o{ SALE : vendedor
+
+  PRODUCT ||--o{ FAVORITE : favorito
+  PRODUCT ||--o{ QUOTE_ITEM : cotizado
+  PRODUCT ||--o{ ORDER_ITEM : pedido
+
+  QUOTE ||--o{ QUOTE_ITEM : contiene
+  ORDER ||--o{ ORDER_ITEM : contiene
+  ORDER ||--o| SALE : genera
+
+  BRANCH {
+    string id PK
+    string name
+    string city
+    string whatsappNumber
+    string email
+    string phone
+    string address
+  }
+
+  USER {
+    string id PK
+    string name
+    string email UK
+    string passwordHash
+    enum role
+    enum status
+    string branchId FK
+  }
+
+  PRODUCT {
+    string id PK
+    string name
+    string description
+    string category
+    string garmentType
+    decimal referencePrice
+    string[] images
+    boolean isActive
+    string branchId FK
+  }
+
+  FAVORITE {
+    string id PK
+    string userId FK
+    string productId FK
+  }
+
+  QUOTE {
+    string id PK
+    string code UK
+    string clientName
+    string phone
+    int approximateQty
+    string educationLevel
+    enum status
+    string branchId FK
+    string userId FK
+  }
+
+  ORDER {
+    string id PK
+    string code UK
+    string clientName
+    int quantity
+    string garmentType
+    enum status
+    string branchId FK
+    string clientId FK
+  }
+
+  SALE {
+    string id PK
+    decimal total
+    boolean paid
+    string branchId FK
+    string orderId FK
+    string sellerId FK
+  }
